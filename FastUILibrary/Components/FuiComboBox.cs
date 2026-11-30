@@ -20,7 +20,7 @@ namespace FastUI.FastUILibrary.Components
     /// - Popup-based item selection
     /// - Theme and preset integration
     /// </summary>
-    public class FuiComboBox : Control
+    public class FuiComboBox : Control, ISupportInitialize
     {
         // ============================================================
         //  Rendering & Animation Fields
@@ -66,7 +66,11 @@ namespace FastUI.FastUILibrary.Components
         //  Theme
         // ============================================================
 
-        private string _themeName = "Windows11";
+        /// <summary>
+        /// Controls when the selected theme preset may be applied.
+        /// See <see cref="FuiThemeBinding"/> for the rules.
+        /// </summary>
+        private readonly FuiThemeBinding _theme;
 
         // ============================================================
         //  Properties
@@ -168,12 +172,8 @@ namespace FastUI.FastUILibrary.Components
         [TypeConverter(typeof(FuiThemeConverter))]
         public string Theme
         {
-            get => _themeName;
-            set
-            {
-                _themeName = value;
-                ApplyTheme();
-            }
+            get => _theme.Name;
+            set => _theme.Select(value);
         }
 
         // ============================================================
@@ -185,6 +185,8 @@ namespace FastUI.FastUILibrary.Components
         /// </summary>
         public FuiComboBox()
         {
+            _theme = new FuiThemeBinding("Windows11", t => ApplyPreset(t.GetComboBoxPreset()));
+
             Size = new Size(200, 40);
             Font = new Font("Segoe UI", 10f);
 
@@ -341,23 +343,6 @@ namespace FastUI.FastUILibrary.Components
         }
 
         // ============================================================
-        //  Theme Lifecycle
-        // ============================================================
-
-        /// <summary>
-        /// Applies the selected theme after the control handle
-        /// has been fully created to ensure safe styling.
-        /// </summary>
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-
-            // Apply theme after WinForms finishes control initialization
-            BeginInvoke((Action)(() => ApplyTheme()));
-        }
-
-
-        // ============================================================
         //  Painting
         // ============================================================
 
@@ -470,9 +455,24 @@ namespace FastUI.FastUILibrary.Components
         /// </summary>
         private void ApplyTheme()
         {
-            var theme = FuiThemeRegistry.Get(_themeName);
-            if (theme != null)
-                ApplyPreset(theme.GetComboBoxPreset());
+            _theme.Apply();
         }
+
+        // ============================================================
+        //  ISupportInitialize (designer initialization)
+        // ============================================================
+
+        /// <summary>
+        /// Called by the designer-generated code before it restores
+        /// saved property values. Theme changes are deferred so they
+        /// cannot overwrite customized properties.
+        /// </summary>
+        public void BeginInit() => _theme.BeginInit();
+
+        /// <summary>
+        /// Called by the designer-generated code after all saved
+        /// property values have been restored.
+        /// </summary>
+        public void EndInit() => _theme.EndInit();
     }
 }

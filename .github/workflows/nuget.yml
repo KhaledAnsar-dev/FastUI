@@ -1,0 +1,52 @@
+# Builds FastUI on every push / pull request to verify it compiles,
+# and publishes the package to NuGet when a GitHub Release is published.
+#
+# Publishing setup (one time):
+#   1. nuget.org -> API Keys -> create a key with "Push" scope for FastUI.WinForms
+#   2. GitHub repo -> Settings -> Secrets and variables -> Actions
+#      -> New repository secret named NUGET_API_KEY
+#
+# Releasing:
+#   Create a GitHub Release with a tag like v1.1.1.
+#   The package version is taken from the tag (the leading "v" is removed).
+
+name: Build & Publish NuGet
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  release:
+    types: [ published ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore FastUI.csproj
+
+      - name: Build
+        run: dotnet build FastUI.csproj -c Release --no-restore
+
+      - name: Pack
+        if: github.event_name == 'release'
+        shell: pwsh
+        run: |
+          $version = "${{ github.event.release.tag_name }}".TrimStart('v')
+          dotnet pack FastUI.csproj -c Release -o artifacts -p:Version=$version
+
+      - name: Publish to NuGet
+        if: github.event_name == 'release'
+        shell: pwsh
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate

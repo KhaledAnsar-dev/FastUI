@@ -10,7 +10,7 @@
 
 		<!-- NuGet Package Info -->
 		<PackageId>FastUI.WinForms</PackageId>
-		<Version>1.1.0</Version>
+		<Version>1.1.1</Version>
 		<Authors>Khaled Ansar</Authors>
 		<Company>Khaled Ansar</Company>
 

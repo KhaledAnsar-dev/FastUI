@@ -23,7 +23,7 @@ namespace FastUI.FastUILibrary.Components
     /// All native DataGridView functionality remains accessible
     /// through the InnerGrid property.
     /// </summary>
-    public class FuiTable : UserControl
+    public class FuiTable : UserControl, ISupportInitialize
     {
         // ============================================================
         //  Rendering & Core Fields
@@ -72,7 +72,11 @@ namespace FastUI.FastUILibrary.Components
         //  Theme
         // ============================================================
 
-        private string _themeName = "Windows11";
+        /// <summary>
+        /// Controls when the selected theme preset may be applied.
+        /// See <see cref="FuiThemeBinding"/> for the rules.
+        /// </summary>
+        private readonly FuiThemeBinding _theme;
 
         // ============================================================
         //  Constructor
@@ -84,6 +88,8 @@ namespace FastUI.FastUILibrary.Components
         /// </summary>
         public FuiTable()
         {
+            _theme = new FuiThemeBinding("Windows11", t => ApplyPreset(t.GetTablePreset()));
+
             DoubleBuffered = true;
 
             InnerGrid.Parent = this;
@@ -420,12 +426,8 @@ namespace FastUI.FastUILibrary.Components
         [TypeConverter(typeof(FuiThemeConverter))]
         public string Theme
         {
-            get => _themeName;
-            set
-            {
-                _themeName = value;
-                ApplyTheme();
-            }
+            get => _theme.Name;
+            set => _theme.Select(value);
         }
 
         // ============================================================
@@ -471,27 +473,26 @@ namespace FastUI.FastUILibrary.Components
         /// </summary>
         private void ApplyTheme()
         {
-            var theme = FuiThemeRegistry.Get(_themeName);
-            if (theme != null)
-                ApplyPreset(theme.GetTablePreset());
+            _theme.Apply();
         }
 
-
         // ============================================================
-        //  Theme Lifecycle
+        //  ISupportInitialize (designer initialization)
         // ============================================================
 
         /// <summary>
-        /// Applies the selected theme after the control handle
-        /// has been fully created to ensure safe styling.
+        /// Called by the designer-generated code before it restores
+        /// saved property values. Theme changes are deferred so they
+        /// cannot overwrite customized properties.
         /// </summary>
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
+        public void BeginInit() => _theme.BeginInit();
 
-            // Apply theme after WinForms finishes control initialization
-            BeginInvoke((Action)(() => ApplyTheme()));
-        }
+        /// <summary>
+        /// Called by the designer-generated code after all saved
+        /// property values have been restored.
+        /// </summary>
+        public void EndInit() => _theme.EndInit();
+
 
         // ============================================================
         //  Painting
